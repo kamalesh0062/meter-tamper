@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Meter Tampering Detection Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <div class="brand">
+                    <div class="brand-mark" aria-hidden="true">SM</div>
+                    <div class="brand-text">
+                        <h1>Smart Meter Tampering Detection</h1>
+                        <p class="subtitle">AI-powered meter risk analysis and monitoring</p>
+                    </div>
+                </div>
+
+                <div class="header-actions">
+                    <div class="status-pill" id="backendStatus" title="Backend status">
+                        <span class="status-dot" id="backendStatusDot"></span>
+                        <span class="status-text" id="backendStatusText">Checking backend…</span>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="dashboard-nav" aria-label="Dashboard sections">
+                <a class="nav-pill" href="#stats" data-target="stats">Overview</a>
+                <a class="nav-pill" href="#analysis" data-target="analysis">New analysis</a>
+                <a class="nav-pill" href="#history" data-target="history">Recent predictions</a>
+                <a class="nav-pill" href="#guidelines" data-target="guidelines">Guidelines</a>
+                <a class="nav-pill" href="#system" data-target="system">System status</a>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <!-- Statistics Cards -->
+            <section class="stats-section" id="stats">
+                <div class="section-title-row">
+                    <h2 class="section-title">Statistics overview</h2>
+                    <p class="section-hint">Live snapshot based on saved predictions</p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" aria-hidden="true">📈</div>
+                        <div class="stat-content">
+                            <h3 id="totalReadings">0</h3>
+                            <p>Total Readings</p>
+                        </div>
+                    </div>
+                    <div class="stat-card danger">
+                        <div class="stat-icon" aria-hidden="true">🚨</div>
+                        <div class="stat-content">
+                            <h3 id="tamperingCount">0</h3>
+                            <p>Tampering Detected</p>
+                        </div>
+                    </div>
+                    <div class="stat-card success">
+                        <div class="stat-icon" aria-hidden="true">✅</div>
+                        <div class="stat-content">
+                            <h3 id="normalCount">0</h3>
+                            <p>Normal Usage</p>
+                        </div>
+                    </div>
+                    <div class="stat-card warning">
+                        <div class="stat-icon" aria-hidden="true">📊</div>
+                        <div class="stat-content">
+                            <h3 id="tamperingPercent">0%</h3>
+                            <p>Tampering Rate</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Prediction Form -->
+            <section class="form-section" id="analysis">
+                <div class="section-title-row">
+                    <h2 class="section-title">New analysis</h2>
+                    <p class="section-hint">Enter a reading and run the ML detector</p>
+                </div>
+                <div class="form-card">
+                    <form id="meterForm" class="form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="meter_id">Meter ID</label>
+                                <input 
+                                    type="number" 
+                                    id="meter_id" 
+                                    name="meter_id" 
+                                    placeholder="Enter meter ID"
+                                    min="1"
+                                    value="1"
+                                >
+                                <div class="field-hint">Use the same ID to track a meter over time.</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="hour">Hour (0-23)</label>
+                                <input 
+                                    type="number" 
+                                    id="hour" 
+                                    name="hour" 
+                                    placeholder="Hour of day"
+                                    min="0"
+                                    max="23"
+                                    required
+                                >
+                                <div class="field-hint">Example: 14 for 2 PM.</div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="voltage">Voltage (V)</label>
+                                <input 
+                                    type="number" 
+                                    id="voltage" 
+                                    name="voltage" 
+                                    placeholder="Enter voltage"
+                                    step="0.01"
+                                    required
+                                >
+                                <div class="field-hint">Typical range is around 220–240V.</div>
+                            </div>
+                            <div class="form-group">
+                                <label for="current">Current (A)</label>
+                                <input 
+                                    type="number" 
+                                    id="current" 
+                                    name="current" 
+                                    placeholder="Enter current"
+                                    step="0.01"
+                                    required
+                                >
+                                <div class="field-hint">Suspiciously low current can indicate tampering.</div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="energy">Energy Consumption (kWh)</label>
+                            <input 
+                                type="number" 
+                                id="energy" 
+                                name="energy" 
+                                placeholder="Enter energy consumption"
+                                step="0.01"
+                                required
+                            >
+                            <div class="field-hint">Should correlate with voltage × current.</div>
+                        </div>
+
+                        <button type="submit" id="analyzeBtn" class="btn-primary">
+                            <span id="btnText">Analyze meter</span>
+                            <span id="btnLoader" class="loader" style="display: none;"></span>
+                        </button>
+                    </form>
+
+                    <div id="result" class="result" style="display: none;">
+                        <div id="resultContent"></div>
+                    </div>
+
+                    <div id="error" class="error" style="display: none;">
+                        <div id="errorContent"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recent History -->
+            <section class="history-section" id="history">
+                <div class="section-header">
+                    <div>
+                        <h2 class="section-title">Recent predictions</h2>
+                        <p class="section-hint">Latest 10 readings saved in the database</p>
+                    </div>
+                    <button id="refreshHistory" class="btn-refresh">Refresh</button>
+                </div>
+                <div class="history-card">
+                    <div class="history-filters">
+                        <div class="form-group">
+                            <label for="historyMeterFilter">Filter by meter ID</label>
+                            <input
+                                type="number"
+                                id="historyMeterFilter"
+                                placeholder="e.g. 101"
+                                min="1"
+                            >
+                        </div>
+                        <button id="clearHistoryFilter" class="btn-refresh btn-ghost" type="button">
+                            Clear filter
+                        </button>
+                    </div>
+                    <div id="historyLoading" class="loading-text">Loading history...</div>
+                    <div id="historyContent" style="display: none;">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Meter ID</th>
+                                    <th>Voltage</th>
+                                    <th>Current</th>
+                                    <th>Energy</th>
+                                    <th>Hour</th>
+                                    <th>Result</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="historyEmpty" class="empty-state" style="display: none;">
+                        <p>No predictions yet. Start analyzing meters to see history here.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Value Guide -->
+            <section class="guide-section" id="guidelines">
+                <div class="section-title-row">
+                    <h2 class="section-title">Value guidelines</h2>
+                    <p class="section-hint">Reference ranges to interpret model behavior</p>
+                </div>
+                <div class="guide-card">
+                    <div class="guide-content">
+                        <div class="guide-item normal">
+                            <h3>Normal usage</h3>
+                            <ul>
+                                <li><strong>Voltage:</strong> ~220–240V (typical range)</li>
+                                <li><strong>Current:</strong> 2–10 A</li>
+                                <li><strong>Energy:</strong> proportional to voltage × current</li>
+                            </ul>
+                        </div>
+                        <div class="guide-item abnormal">
+                            <h3>Tampering indicators</h3>
+                            <ul>
+                                <li><strong>Current:</strong> below ~2A (often 0.1–3.0A) <span class="highlight">unusually low</span></li>
+                                <li><strong>Energy:</strong> 30–60% lower than expected <span class="highlight">theft impact</span></li>
+                                <li><strong>Pattern:</strong> low current with normal voltage = suspicious</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="guide-examples">
+                        <h4>Example values</h4>
+                        <div class="example-row">
+                            <div class="example normal-example">
+                                <strong>Normal</strong>
+                                Voltage: 230V, Current: 5A, Energy: 1.15 kWh
+                            </div>
+                            <div class="example abnormal-example">
+                                <strong>Tampering</strong>
+                                Voltage: 230V, Current: 1.5A, Energy: 0.35 kWh
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- System Status -->
+            <section class="system-section" id="system">
+                <div class="section-title-row">
+                    <h2 class="section-title">System status</h2>
+                    <p class="section-hint">Backend health and model configuration</p>
+                </div>
+                <div class="system-grid">
+                    <div class="system-card">
+                        <h3 class="system-title">Backend health</h3>
+                        <ul class="system-list">
+                            <li>
+                                <span class="system-label">API status</span>
+                                <span class="system-value" id="systemApiStatus">Checking…</span>
+                            </li>
+                            <li>
+                                <span class="system-label">Models loaded</span>
+                                <span class="system-value" id="systemModelsLoaded">–</span>
+                            </li>
+                            <li>
+                                <span class="system-label">Last health check</span>
+                                <span class="system-value" id="systemLastCheck">–</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="system-card">
+                        <h3 class="system-title">Model overview</h3>
+                        <ul class="system-list">
+                            <li>
+                                <span class="system-label">Algorithm</span>
+                                <span class="system-value">Decision tree (wrapped)</span>
+                            </li>
+                            <li>
+                                <span class="system-label">Target accuracy</span>
+                                <span class="system-value">≈ 80%</span>
+                            </li>
+                            <li>
+                                <span class="system-label">Features</span>
+                                <span class="system-value">Voltage, Current, Energy, Hour, Meter ID</span>
+                            </li>
+                        </ul>
+                        <p class="system-note">
+                            The backend applies preprocessing (imputer + scaler) before sending data to the model.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="dashboard-footer">
+            <div class="footer-left">Smart Meter Tampering Detection</div>
+            <div class="footer-right">Dashboard UI • HTML/CSS/JS</div>
+        </footer>
+    </div>
+
+    <script src="static/js/script.js"></script>
+</body>
+</html>
